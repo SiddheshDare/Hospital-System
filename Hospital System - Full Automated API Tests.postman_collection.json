@@ -1,0 +1,2347 @@
+{
+	"info": {
+		"_postman_id": "6595e98f-f8b2-4c70-a813-2a4687441632",
+		"name": "Hospital System - Full Automated API Tests",
+		"description": "Combined collection: register/login, medicines, orders, appointments, messages, admin/doctor/patient/prescription controller tests. Uses collection variables to store tokens and IDs.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "39331087",
+		"_collection_link": "https://a00000-7769.postman.co/workspace/Usser~7c026bf8-f5ef-4b41-b92d-e0604735a6dd/collection/39331087-6595e98f-f8b2-4c70-a813-2a4687441632?action=share&source=collection_link&creator=39331087"
+	},
+	"item": [
+		{
+			"name": "Register - Admin",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"",
+							"// ---  Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 201 Created or 200 OK', function () {",
+							"    // Checks for successful creation (201) or idempotent success (200)",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object with ID', function () {",
+							"    // Ensures the root element is an object and the primary ID is present",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"    pm.expect(jsonData).to.have.property('id').that.is.a('number');",
+							"});",
+							"",
+							"// ---  Data Integrity and Content Checks ---",
+							"",
+							"pm.test('Name and Email match the request data', function () {",
+							"    // Verifies data echo (that the server saved the correct input)",
+							"    pm.expect(jsonData.name).to.eql('Alice Admin');",
+							"    pm.expect(jsonData.email).to.eql('admin@hospital.com');",
+							"});",
+							"",
+							"pm.test('Role is correctly set to ADMIN', function () {",
+							"    // Crucial check: Confirms the functional outcome (role assignment)",
+							"    pm.expect(jsonData.role).to.eql('ADMIN');",
+							"});",
+							"",
+							"",
+							"// ---  Save the new ID for subsequent tests (Optional, but recommended) ---",
+							"",
+							"if (jsonData.id) {",
+							"    // Saves the created user ID to a collection variable for use in login/admin requests",
+							"    pm.collectionVariables.set('adminId', jsonData.id);",
+							"    console.log(\"Saved newUserId to collection variable: \" + jsonData.id);",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Alice Admin\",\n  \"email\": \"admin@hospital.com\",\n  \"password\": \"adminpass\",\n  \"role\": \"ADMIN\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/register",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"auth",
+						"register"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Login - Admin",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    // Standard successful login status",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object', function () {",
+							"    // Ensures the root element is an object",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"});",
+							"",
+							"// --- 2. Functional and Content Checks ---",
+							"",
+							"pm.test('Login Message is successful', function () {",
+							"    // Verifies the custom message confirms the action",
+							"    pm.expect(jsonData.message).to.eql('Login successful');",
+							"});",
+							"",
+							"pm.test('Token is present and is a string', function () {",
+							"    // CRUCIAL: Verifies the token field exists and is populated",
+							"    pm.expect(jsonData.token).to.be.a('string');",
+							"    pm.expect(jsonData.token).to.have.lengthOf.at.least(100); // Check length for rough validation",
+							"});",
+							"",
+							"// --- 3. Save the JWT Token for subsequent authenticated requests ---",
+							"// Assuming this is the Admin login, saving it to 'jwt_admin'",
+							"",
+							"const token = jsonData.token;",
+							"if (token) {",
+							"    // Saves the JWT to a collection variable for use in 'Authorization' headers",
+							"    pm.collectionVariables.set('jwt_admin', token);",
+							"    console.log(\"Saved jwt_admin token to collection variables.\");",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"admin@hospital.com\",\n  \"password\": \"adminpass\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/login",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"auth",
+						"login"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Register - Doctor",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 201 Created or 200 OK', function () {",
+							"    // Checks for successful creation (201) or idempotent success (200)",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object with ID', function () {",
+							"    // Ensures the root element is an object and the primary ID is present",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"    pm.expect(jsonData).to.have.property('id').that.is.a('number');",
+							"});",
+							"",
+							"// --- 2. Data Integrity and Content Checks ---",
+							"",
+							"pm.test('Name and Email match the request data', function () {",
+							"    // Verifies data echo (that the server saved the correct input)",
+							"    pm.expect(jsonData.name).to.eql('Dr. Bob');",
+							"    pm.expect(jsonData.email).to.eql('bob@hospital.com');",
+							"});",
+							"",
+							"pm.test('Role is correctly set to DOCTOR', function () {",
+							"    // Crucial check: Confirms the functional outcome (role assignment)",
+							"    pm.expect(jsonData.role).to.eql('DOCTOR');",
+							"});",
+							"",
+							"pm.test('Phone and Address are null', function () {",
+							"    // Verifies fields that were omitted in the request are correctly stored as null",
+							"    pm.expect(jsonData.phone).to.be.null;",
+							"    pm.expect(jsonData.address).to.be.null;",
+							"});",
+							"",
+							"",
+							"// --- 3. Save the new ID for subsequent tests (Recommended) ---",
+							"",
+							"if (jsonData.id) {",
+							"    // Saves the created doctor ID to a collection variable",
+							"    pm.collectionVariables.set('doctorId', jsonData.id);",
+							"    console.log(\"Saved doctorId to collection variable: \" + jsonData.id);",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Dr. Bob\",\n  \"email\": \"bob@hospital.com\",\n  \"password\": \"doctorpass\",\n  \"role\": \"DOCTOR\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/register",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"auth",
+						"register"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Login - Doctor",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    // Standard successful login status",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object', function () {",
+							"    // Ensures the root element is an object",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"});",
+							"",
+							"// --- 2. Functional and Content Checks ---",
+							"",
+							"pm.test('Login Message is successful', function () {",
+							"    // Verifies the custom message confirms the action",
+							"    pm.expect(jsonData.message).to.eql('Login successful');",
+							"});",
+							"",
+							"pm.test('Token is present and is a string', function () {",
+							"    // CRUCIAL: Verifies the token field exists and is populated",
+							"    pm.expect(jsonData.token).to.be.a('string');",
+							"    pm.expect(jsonData.token).to.have.lengthOf.at.least(100); // Rough validation of JWT length",
+							"});",
+							"",
+							"// --- 3. Save the JWT Token for subsequent authenticated requests ---",
+							"// Saving the token to 'jwt_doctor'",
+							"",
+							"const token = jsonData.token;",
+							"if (token) {",
+							"    // Saves the JWT to a collection variable for use in 'Authorization' headers for doctor endpoints",
+							"    pm.collectionVariables.set('jwt_doctor', token);",
+							"    console.log(\"Saved jwt_doctor token to collection variables.\");",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"bob@hospital.com\",\n  \"password\": \"doctorpass\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/login",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"auth",
+						"login"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Register - Patient",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 201 Created or 200 OK', function () {",
+							"    // Checks for successful creation (201) or idempotent success (200)",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object with ID', function () {",
+							"    // Ensures the root element is an object and the primary ID is present",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"    pm.expect(jsonData).to.have.property('id').that.is.a('number');",
+							"});",
+							"",
+							"// --- 2. Data Integrity and Content Checks ---",
+							"",
+							"pm.test('Name and Email match the request data', function () {",
+							"    // Verifies data echo (that the server saved the correct input)",
+							"    pm.expect(jsonData.name).to.eql('Charlie Patient');",
+							"    pm.expect(jsonData.email).to.eql('charlie@hospital.com');",
+							"});",
+							"",
+							"pm.test('Role is correctly set to PATIENT', function () {",
+							"    // Crucial check: Confirms the functional outcome (role assignment)",
+							"    pm.expect(jsonData.role).to.eql('PATIENT');",
+							"});",
+							"",
+							"",
+							"// --- 3. Save the new ID for subsequent tests (Recommended) ---",
+							"",
+							"if (jsonData.id) {",
+							"    // Saves the created patient ID to a collection variable",
+							"    pm.collectionVariables.set('patientId', jsonData.id);",
+							"    console.log(\"Saved patientId to collection variable: \" + jsonData.id);",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Charlie Patient\",\n  \"email\": \"charlie@hospital.com\",\n  \"password\": \"patientpass\",\n  \"role\": \"PATIENT\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/register",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"auth",
+						"register"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Login - Patient",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    // Standard successful login status",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object', function () {",
+							"    // Ensures the root element is an object",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"});",
+							"",
+							"// --- 2. Functional and Content Checks ---",
+							"",
+							"pm.test('Login Message is successful', function () {",
+							"    // Verifies the custom message confirms the action",
+							"    pm.expect(jsonData.message).to.eql('Login successful');",
+							"});",
+							"",
+							"pm.test('Token is present and is a string', function () {",
+							"    // CRUCIAL: Verifies the token field exists and is populated",
+							"    pm.expect(jsonData.token).to.be.a('string');",
+							"    pm.expect(jsonData.token).to.have.lengthOf.at.least(100); // Rough validation of JWT length",
+							"});",
+							"",
+							"// --- 3. Save the JWT Token for subsequent authenticated requests ---",
+							"// Saving the token to 'jwt_patient'",
+							"",
+							"const token = jsonData.token;",
+							"if (token) {",
+							"    // Saves the JWT to a collection variable for use in 'Authorization' headers for patient endpoints",
+							"    pm.collectionVariables.set('jwt_patient', token);",
+							"    console.log(\"Saved jwt_patient token to collection variables.\");",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"charlie@hospital.com\",\n  \"password\": \"patientpass\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/login",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"auth",
+						"login"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Register - Pharmacy (creates pharmacy user)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 201 Created or 200 OK', function () {",
+							"    // Checks for successful creation (201) or idempotent success (200)",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object with ID', function () {",
+							"    // Ensures the root element is an object and the primary ID is present",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"    pm.expect(jsonData).to.have.property('id').that.is.a('number');",
+							"});",
+							"",
+							"// --- 2. Data Integrity and Content Checks ---",
+							"",
+							"pm.test('Name and Email match the request data', function () {",
+							"    // Verifies data echo (that the server saved the correct input)",
+							"    pm.expect(jsonData.name).to.eql('Central Pharmacy');",
+							"    pm.expect(jsonData.email).to.eql('pharmacy@hospital.com');",
+							"});",
+							"",
+							"pm.test('Role is correctly set to PHARMACY', function () {",
+							"    // Crucial check: Confirms the functional outcome (role assignment)",
+							"    pm.expect(jsonData.role).to.eql('PHARMACY');",
+							"});",
+							"",
+							"pm.test('Phone and Address are null initially', function () {",
+							"    // Verifies fields that were omitted in the request are correctly stored as null",
+							"    pm.expect(jsonData.phone).to.be.null;",
+							"    pm.expect(jsonData.address).to.be.null;",
+							"});",
+							"",
+							"",
+							"// --- 3. Save the new ID for subsequent tests (Recommended) ---",
+							"",
+							"if (jsonData.id) {",
+							"    // Saves the created pharmacy ID to a collection variable",
+							"    pm.collectionVariables.set('pharmacyId', jsonData.id);",
+							"    console.log(\"Saved pharmacyId to collection variable: \" + jsonData.id);",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"name\": \"Central Pharmacy\",\n  \"email\": \"pharmacy@hospital.com\",\n  \"password\": \"pharmacypass\",\n  \"role\": \"PHARMACY\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/register",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"auth",
+						"register"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Login - Pharmacy",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    // Standard successful login status",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object', function () {",
+							"    // Ensures the root element is an object",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"});",
+							"",
+							"// --- 2. Functional and Content Checks ---",
+							"",
+							"pm.test('Login Message is successful', function () {",
+							"    // Verifies the custom message confirms the action",
+							"    pm.expect(jsonData.message).to.eql('Login successful');",
+							"});",
+							"",
+							"pm.test('Token is present and is a string', function () {",
+							"    // CRUCIAL: Verifies the token field exists and is populated",
+							"    pm.expect(jsonData.token).to.be.a('string');",
+							"    pm.expect(jsonData.token).to.have.lengthOf.at.least(100); // Rough validation of JWT length",
+							"});",
+							"",
+							"// --- 3. Save the JWT Token for subsequent authenticated requests ---",
+							"// Saving the token to 'jwt_pharmacy'",
+							"",
+							"const token = jsonData.token;",
+							"if (token) {",
+							"    // Saves the JWT to a collection variable for use in 'Authorization' headers for pharmacy endpoints",
+							"    pm.collectionVariables.set('jwt_pharmacy', token);",
+							"    console.log(\"Saved jwt_pharmacy token to collection variables.\");",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"email\": \"pharmacy@hospital.com\",\n  \"password\": \"pharmacypass\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/login",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"auth",
+						"login"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Add Medicine 1 (Pharmacy)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"const expectedPharmacyId = pm.collectionVariables.get('pharmacyId');",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 201 Created or 200 OK', function () {",
+							"    // Checks for successful creation (201) or idempotent success (200)",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+							"});",
+							"",
+							"pm.test('Response indicates success', function () {",
+							"    // Verifies the success flag is true",
+							"    pm.expect(jsonData.success).to.be.true;",
+							"});",
+							"",
+							"pm.test('Response contains medicine object with ID', function () {",
+							"    // Ensures the nested medicine object is present and has the new ID",
+							"    pm.expect(jsonData.medicine).to.be.an('object');",
+							"    pm.expect(jsonData.medicine).to.have.property('medicineId').that.is.a('number');",
+							"});",
+							"",
+							"// --- 2. Data Integrity and Content Checks ---",
+							"",
+							"if (jsonData.medicine) {",
+							"    const medicine = jsonData.medicine;",
+							"",
+							"    pm.test('Medicine name and stock match request', function () {",
+							"        // Verifies the data sent in the request was correctly stored",
+							"        pm.expect(medicine.name).to.eql('Paracetamol');",
+							"        pm.expect(medicine.stock).to.eql(100);",
+							"        pm.expect(medicine.price).to.eql(5.0);",
+							"    });",
+							"}",
+							"",
+							"",
+							"// --- 3. Save the new Medicine ID for subsequent tests (Recommended) ---",
+							"",
+							"const newMedicineId = jsonData.medicine ? jsonData.medicine.medicineId : null;",
+							"",
+							"if (newMedicineId) {",
+							"    // Saves the created medicine ID to a collection variable (e.g., medicine_1)",
+							"    pm.collectionVariables.set('medicine_1', newMedicineId);",
+							"    console.log(\"Saved new medicine ID to collection variable: medicine_1=\" + newMedicineId);",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_pharmacy}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"pharmacyId\": {{pharmacyId}},\n  \"name\": \"Paracetamol\",\n  \"description\": \"Pain reliever\",\n  \"price\": 5.0,\n  \"stock\": 100\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/pharmacy/{{pharmacyId}}/medicines",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"pharmacy",
+						"{{pharmacyId}}",
+						"medicines"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Add Medicine 2 (Pharmacy)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"const expectedPharmacyId = pm.collectionVariables.get('pharmacyId');",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 201 Created or 200 OK', function () {",
+							"    // Checks for successful creation (201) or idempotent success (200)",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+							"});",
+							"",
+							"pm.test('Response indicates success', function () {",
+							"    // Verifies the success flag is true",
+							"    pm.expect(jsonData.success).to.be.true;",
+							"    pm.expect(jsonData.message).to.eql(\"Medicine added successfully\");",
+							"});",
+							"",
+							"pm.test('Response contains medicine object with ID', function () {",
+							"    // Ensures the nested medicine object is present and has the new ID",
+							"    pm.expect(jsonData.medicine).to.be.an('object');",
+							"    pm.expect(jsonData.medicine).to.have.property('medicineId').that.is.a('number');",
+							"});",
+							"",
+							"// --- 2. Data Integrity and Content Checks ---",
+							"",
+							"if (jsonData.medicine) {",
+							"    const medicine = jsonData.medicine;",
+							"",
+							"    pm.test('Medicine details match request', function () {",
+							"        // Verifies the specific data sent in the request was correctly stored",
+							"        pm.expect(medicine.name).to.eql('Ibuprofen');",
+							"        pm.expect(medicine.description).to.eql('Anti-inflammatory');",
+							"        pm.expect(medicine.stock).to.eql(50);",
+							"        pm.expect(medicine.price).to.eql(8.0);",
+							"    });",
+							"}",
+							"",
+							"",
+							"// --- 3. Save the new Medicine ID for subsequent tests (Recommended) ---",
+							"",
+							"const newMedicineId = jsonData.medicine ? jsonData.medicine.medicineId : null;",
+							"",
+							"if (newMedicineId) {",
+							"    // Saves the created medicine ID to a collection variable (e.g., medicine_2)",
+							"    pm.collectionVariables.set('medicine_2', newMedicineId);",
+							"    console.log(\"Saved new medicine ID to collection variable: medicine_2=\" + newMedicineId);",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_pharmacy}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"pharmacyId\": {{pharmacyId}},\n  \"name\": \"Ibuprofen\",\n  \"description\": \"Anti-inflammatory\",\n  \"price\": 8.0,\n  \"stock\": 50\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/pharmacy/{{pharmacyId}}/medicines",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"pharmacy",
+						"{{pharmacyId}}",
+						"medicines"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Place Order (Patient)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"const expectedPharmacyId = parseInt(pm.collectionVariables.get('pharmacyId'));",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 201 Created or 200 OK', function () {",
+							"    // Checks for successful creation (201) or idempotent success (200)",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object with orderId', function () {",
+							"    // Ensures the root element is an object and the primary ID is present",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"    pm.expect(jsonData).to.have.property('orderId').that.is.a('number');",
+							"});",
+							"",
+							"// --- 2. Functional and Content Checks ---",
+							"",
+							"pm.test('Order status is set to PROCESSING', function () {",
+							"    // Verifies the initial functional status of the order",
+							"    pm.expect(jsonData.status).to.eql('PROCESSING');",
+							"});",
+							"",
+							"pm.test('Total Amount is correct', function () {",
+							"    // CRUCIAL: Verifies the server correctly calculated the total amount based on the request.",
+							"    // Assuming Paracetamol price=5.0 and Ibuprofen price=8.0:",
+							"    // (10 * 5.0) + (20 * 8.0) = 50 + 160 = 210.0",
+							"    pm.expect(jsonData.totalAmount).to.eql(210.0);",
+							"});",
+							"",
+							"pm.test('Pharmacy details are correct', function () {",
+							"    // Verifies the order is correctly tied to the pharmacy",
+							"    pm.expect(jsonData.pharmacyId).to.eql(expectedPharmacyId);",
+							"    pm.expect(jsonData.pharmacyName).to.eql('Central Pharmacy');",
+							"});",
+							"",
+							"pm.test('Medicine Names list is complete', function () {",
+							"    // Verifies the response includes names for all medicines ordered",
+							"    pm.expect(jsonData.medicineNames).to.be.an('array');",
+							"    pm.expect(jsonData.medicineNames).to.include.members(['Paracetamol', 'Ibuprofen']);",
+							"    pm.expect(jsonData.medicineNames.length).to.eql(2);",
+							"});",
+							"",
+							"// --- 3. Save the new Order ID for subsequent tests (Recommended) ---",
+							"",
+							"if (jsonData.orderId) {",
+							"    // Saves the created order ID to a collection variable",
+							"    pm.collectionVariables.set('orderId', jsonData.orderId);",
+							"    console.log(\"Saved new order ID to collection variable: orderId=\" + jsonData.orderId);",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_patient}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"pharmacyId\": {{pharmacyId}},\n  \"medicineQuantities\": {\n    \"{{medicine_1}}\": 10,\n    \"{{medicine_2}}\": 20\n  }\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/orders/place?patientId={{patientId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"orders",
+						"place"
+					],
+					"query": [
+						{
+							"key": "patientId",
+							"value": "{{patientId}}"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Get Pharmacy Medicines",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const jsonData = pm.response.json();",
+							"",
+							"// 1. Status Check",
+							"pm.test('200 OK', function() { ",
+							"    pm.response.to.have.status(200);  ",
+							"});",
+							"",
+							"// 2. Corrected Array Check (Target the 'medicines' key)",
+							"pm.test('Medicines list is an array', function() { ",
+							"    pm.expect(jsonData.medicines).to.be.an('array'); ",
+							"});",
+							"",
+							"// 3. Additional Safety Checks (Recommended)",
+							"pm.test('Success is true', function() { ",
+							"    pm.expect(jsonData.success).to.be.true; ",
+							"});",
+							"",
+							"pm.test('Count matches array length', function() { ",
+							"    pm.expect(jsonData.count).to.eql(jsonData.medicines.length); ",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_pharmacy}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/pharmacy/{{pharmacyId}}/medicines",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"pharmacy",
+						"{{pharmacyId}}",
+						"medicines"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Create Appointment (Patient)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"const expectedAppointmentId = 2; // Based on the response ID",
+							"const expectedDoctorId = parseInt(pm.collectionVariables.get('doctorId')); ",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 200 CREATED', function () {",
+							"    // Standard successful status for an update/cancellation",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object with ID', function () {",
+							"    // Ensures the root element is an object and the primary ID is present",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"    pm.expect(jsonData).to.have.property('id').that.is.a('number');",
+							"});",
+							"",
+							"// --- 2. Functional and Content Checks ---",
+							"",
+							"pm.test('Appointment Status is set to CANCELLED', function () {",
+							"    // CRUCIAL: Verifies the functional outcome of the request",
+							"    pm.expect(jsonData.status).to.eql('CONFIRMED');",
+							"});",
+							"",
+							"",
+							"pm.test('Duration is 1.0', function () {",
+							"    pm.expect(jsonData.duration).to.eql(1.0);",
+							"});",
+							"",
+							"// --- 3. Save the Appointment ID (if not already saved) ---",
+							"",
+							"if (jsonData.id) {",
+							"    // Overwrite the existing ID variable, if necessary",
+							"    pm.collectionVariables.set('appointmentId', jsonData.id);",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_patient}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"doctorId\": {{doctorId}},\n  \"appointmentTime\": \"2025-12-01T10:00:00\",\n  \"duration\": 1.0,\n  \"notes\": \"Initial consultation\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/appointments",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"appointments"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Send Message (Doctor -> Patient)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"const expectedSenderId = parseInt(pm.collectionVariables.get('doctorId')); ",
+							"const expectedReceiverId = parseInt(pm.collectionVariables.get('patientId'));",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 201 Created or 200 OK', function () {",
+							"    // Checks for successful creation status",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object with messageId', function () {",
+							"    // Ensures the root element is an object and the primary ID is present",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"    pm.expect(jsonData).to.have.property('messageId').that.is.a('number');",
+							"});",
+							"",
+							"// --- 2. Functional and Content Checks ---",
+							"",
+							"pm.test('Sender and Receiver IDs are correct', function () {",
+							"    // CRUCIAL: Verifies the message was sent by the doctor to the patient",
+							"    pm.expect(jsonData.senderId).to.eql(expectedSenderId);",
+							"    pm.expect(jsonData.receiverId).to.eql(expectedReceiverId);",
+							"});",
+							"",
+							"pm.test('Content matches the request body', function () {",
+							"    // Verifies the message content was correctly transmitted",
+							"    pm.expect(jsonData.content).to.eql('Please arrive 10 minutes early for your appointment.');",
+							"});",
+							"",
+							"pm.test('Timestamp is present', function () {",
+							"    // Ensures a creation time stamp was generated by the server",
+							"    pm.expect(jsonData).to.have.property('timeStamp').that.is.a('string');",
+							"});",
+							"",
+							"",
+							"// --- 3. Save the new Message ID for subsequent tests (Recommended) ---",
+							"",
+							"if (jsonData.messageId) {",
+							"    // Saves the message ID to a collection variable for use in message retrieval/deletion",
+							"    pm.collectionVariables.set('lastMessageId', jsonData.messageId);",
+							"    console.log(\"Saved new message ID to collection variable: lastMessageId=\" + jsonData.messageId);",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_doctor}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"senderId\": {{doctorId}},\n  \"receiverId\": {{patientId}},\n  \"content\": \"Please arrive 10 minutes early for your appointment.\"\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/messages",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"messages"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Get Conversation (Doctor <-> Patient)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('200 OK', function() { pm.response.to.have.status(200); });",
+							"pm.test('Conversation is array', function() { pm.expect(pm.response.json()).to.be.an('array'); });"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_doctor}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/messages/conversation?userAId={{doctorId}}&userBId={{patientId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"messages",
+						"conversation"
+					],
+					"query": [
+						{
+							"key": "userAId",
+							"value": "{{doctorId}}"
+						},
+						{
+							"key": "userBId",
+							"value": "{{patientId}}"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Get Orders for Pharmacy (verify)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const responseJson = pm.response.json();",
+							"",
+							"// --- Structural Checks ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('Response is an array', function () {",
+							"    pm.expect(responseJson).to.be.an('array');",
+							"});",
+							"",
+							"pm.test('Array contains at least one item', function () {",
+							"    pm.expect(responseJson.length).to.be.above(0);",
+							"});",
+							"",
+							"// Assuming we are primarily interested in the first order object",
+							"const firstOrder = responseJson[0];",
+							"pm.expect(firstOrder).to.be.an('object');",
+							"",
+							"",
+							"// --- Data & Content Checks ---",
+							"",
+							"if (firstOrder) {",
+							"    //  Check for critical identifiers and type",
+							"    pm.test('Order has a valid ID and total amount', function () {",
+							"        pm.expect(firstOrder.orderId).to.be.a('number');",
+							"        pm.expect(firstOrder.totalAmount).to.be.a('number');",
+							"    });",
+							"",
+							"    //  Check the specific status (Functional Test)",
+							"    pm.test('Order status is PROCESSING', function () {",
+							"        pm.expect(firstOrder.status).to.eql('PROCESSING');",
+							"    });",
+							"",
+							"    //  Check Pharmacy details",
+							"    pm.test('Pharmacy details are present', function () {",
+							"        pm.expect(firstOrder.pharmacyId).to.be.a('number');",
+							"        pm.expect(firstOrder.pharmacyName).to.eql('Central Pharmacy');",
+							"    });",
+							"",
+							"   ",
+							"    ",
+							"    //  Check format of timestamp",
+							"    pm.test('Creation timestamp is a non-empty string', function () {",
+							"        pm.expect(firstOrder.createdAt).to.be.a('string').and.to.have.lengthOf.at.least(10);",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_pharmacy}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/orders/pharmacy-orders?pharmacyId={{pharmacyId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"orders",
+						"pharmacy-orders"
+					],
+					"query": [
+						{
+							"key": "pharmacyId",
+							"value": "{{pharmacyId}}"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Admin - Get all users",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('200 OK', () => pm.response.to.have.status(200));",
+							"pm.test('returns array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_admin}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/admin/users",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"admin",
+						"users"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Admin - Get user by id",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('200 OK or 404 if missing', () => pm.expect(pm.response.code).to.be.oneOf([200,404]));",
+							"if(pm.response.code===200){ pm.test('has id', () => pm.expect(pm.response.json().userId || pm.response.json().id).to.exist); }"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_admin}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/admin/user/{{patientId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"admin",
+						"user",
+						"{{patientId}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Doctor - List patients",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('200 OK', () => pm.response.to.have.status(200));",
+							"pm.test('array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_doctor}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/doctor/{{doctorId}}/patients",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"doctor",
+						"{{doctorId}}",
+						"patients"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Doctor - List appointments",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const responseJson = pm.response.json();",
+							"",
+							"// --- 1. Basic Structural Checks ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('Response is a non-empty array', function () {",
+							"    // Ensures the response is an array and contains at least one item",
+							"    pm.expect(responseJson).to.be.an('array').and.to.have.lengthOf.at.least(1);",
+							"});",
+							"",
+							"// --- 2. Validation of the First Appointment Object ---",
+							"",
+							"const appointment = responseJson[0];",
+							"",
+							"if (appointment) {",
+							"    ",
+							"    pm.test('Appointment object has required keys and types', function () {",
+							"        // Ensures required fields exist and are of the correct type",
+							"        pm.expect(appointment).to.be.an('object');",
+							"        pm.expect(appointment).to.have.property('id').that.is.a('number');",
+							"        pm.expect(appointment).to.have.property('doctorId').that.is.a('number');",
+							"        pm.expect(appointment).to.have.property('doctorName').that.is.a('string');",
+							"        pm.expect(appointment).to.have.property('status').that.is.a('string');",
+							"        pm.expect(appointment).to.have.property('appointmentTime').that.is.a('string');",
+							"    });",
+							"",
+							"    // --- 3. Functional/Content Checks ---",
+							"    ",
+							"    pm.test('Appointment ID and Status are correct', function () {",
+							"        // Verifies the key IDs and current state",
+							"        pm.expect(appointment.status).to.eql('CONFIRMED');",
+							"    });",
+							"",
+							"    pm.test('Doctor details are accurate', function () {",
+							"        // Checks specific values that were set during creation",
+							"        pm.expect(appointment.doctorId).to.eql(2);",
+							"        pm.expect(appointment.doctorName).to.eql('Dr. Bob');",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_doctor}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/appointments?doctorId={{doctorId}}&start=2025-12-01T00:00:00&end=2025-12-31T23:59:59",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"appointments"
+					],
+					"query": [
+						{
+							"key": "doctorId",
+							"value": "{{doctorId}}"
+						},
+						{
+							"key": "start",
+							"value": "2025-12-01T00:00:00"
+						},
+						{
+							"key": "end",
+							"value": "2025-12-31T23:59:59"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Doctor - Create prescription",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"const expectedDoctorId = parseInt(pm.collectionVariables.get('doctorId')); ",
+							"// NOTE: Patient ID is passed in the request but not returned in this DTO, so we rely on the doctor ID check.",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 201 Created or 200 OK', function () {",
+							"    // Checks for successful creation status",
+							"    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+							"});",
+							"",
+							"pm.test('Response is a JSON object with prescriptionId', function () {",
+							"    // Ensures the root element is an object and the primary ID is present",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"    pm.expect(jsonData).to.have.property('prescriptionId').that.is.a('number');",
+							"});",
+							"",
+							"// --- 2. Functional and Content Checks ---",
+							"",
+							"pm.test('Prescription details match input notes and Doctor ID', function () {",
+							"    // Verifies data consistency",
+							"    pm.expect(jsonData.notes).to.eql('Take as prescribed');",
+							"    pm.expect(jsonData.doctorId).to.eql(expectedDoctorId);",
+							"    pm.expect(jsonData.doctorName).to.eql('Dr. Bob');",
+							"});",
+							"",
+							"pm.test('Medicines array is present and contains one item', function () {",
+							"    // Verifies the structural integrity of the prescribed medicines list",
+							"    pm.expect(jsonData.medicines).to.be.an('array').and.to.have.lengthOf(1);",
+							"});",
+							"",
+							"if (jsonData.medicines && jsonData.medicines.length > 0) {",
+							"    const prescribedMedicine = jsonData.medicines[0];",
+							"",
+							"    pm.test('Prescribed medicine details are correct', function () {",
+							"        // Verifies the details of the single medicine item",
+							"        pm.expect(prescribedMedicine.medicineName).to.eql('Paracetamol');",
+							"        pm.expect(prescribedMedicine.dosage).to.eql('1 tablet twice daily');",
+							"        pm.expect(prescribedMedicine.medicineId).to.be.a('number'); // Check type, ID may vary",
+							"    });",
+							"}",
+							"",
+							"",
+							"// --- 3. Save the new Prescription ID for subsequent tests (Recommended) ---",
+							"",
+							"if (jsonData.prescriptionId) {",
+							"    // Saves the prescription ID to a collection variable for use in GET/DELETE requests",
+							"    pm.collectionVariables.set('prescriptionId', jsonData.prescriptionId);",
+							"    console.log(\"Saved new prescription ID to collection variable: prescriptionId=\" + jsonData.prescriptionId);",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_doctor}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"doctorId\": {{doctorId}},\n  \"patientId\": {{patientId}},\n  \"notes\": \"Take as prescribed\",\n  \"medicines\": [ { \"medicineId\": {{medicine_1}} , \"dosage\": \"1 tablet twice daily\" } ]\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/prescription/doctor/{{doctorId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"prescription",
+						"doctor",
+						"{{doctorId}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Patient - Get Doctor Schedules",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const responseJson = pm.response.json();",
+							"",
+							"// --- General Structural Checks ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    // Ensures the API call itself was successful",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('Response is a non-empty array', function () {",
+							"    // Ensures the root element is an array and contains at least one doctor",
+							"    pm.expect(responseJson).to.be.an('array').and.to.have.lengthOf.at.least(1);",
+							"});",
+							"",
+							"// Assuming we are interested in testing the first doctor object",
+							"const firstDoctor = responseJson[0];",
+							"",
+							"// --- Doctor Object Validation ---",
+							"",
+							"if (firstDoctor) {",
+							"    ",
+							"    pm.test('Doctor object has required properties', function () {",
+							"        // Ensures required fields are present and of the correct type",
+							"        pm.expect(firstDoctor).to.have.property('doctorId').that.is.a('number');",
+							"        pm.expect(firstDoctor).to.have.property('doctorName').that.is.a('string');",
+							"        pm.expect(firstDoctor).to.have.property('availableTimes').that.is.an('array');",
+							"    });",
+							"",
+							"    // --- Available Times Validation ---",
+							"",
+							"    pm.test('Available times array is not empty', function () {",
+							"        pm.expect(firstDoctor.availableTimes.length).to.be.above(0);",
+							"    });",
+							"",
+							"    pm.test('First available time is a valid date string', function () {",
+							"        // Checks the format of the first element in the array",
+							"        const firstTime = firstDoctor.availableTimes[0];",
+							"        pm.expect(firstTime).to.be.a('string');",
+							"        // Optional: Check a sample format (e.g., starts with the expected date)",
+							"        pm.expect(firstTime).to.include(\"2025-11-25T\");",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_patient}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/patient/doctors/schedules",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"patient",
+						"doctors",
+						"schedules"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Prescription - Get for patient",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test('200 OK', () => pm.response.to.have.status(200));",
+							"pm.test('array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"packages": {},
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_patient}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/prescription/patient/{{patientId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"prescription",
+						"patient",
+						"{{patientId}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Doctor - Patient History",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const responseJson = pm.response.json();",
+							"",
+							"// --- 1. Basic Structural Checks (No Change) ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('Response is a List/Array', function () {",
+							"    pm.expect(responseJson).to.be.an('array');",
+							"});",
+							"",
+							"// --- 2. Content Validation (if history exists) ---",
+							"",
+							"if (responseJson.length > 0) {",
+							"    const firstPrescription = responseJson[0];",
+							"    ",
+							"    pm.test('Prescription object has required properties', function () {",
+							"        // Removed the check for 'patientId'",
+							"        pm.expect(firstPrescription).to.be.an('object');",
+							"        pm.expect(firstPrescription).to.have.property('prescriptionId').that.is.a('number');",
+							"        pm.expect(firstPrescription).to.have.property('doctorId').that.is.a('number');",
+							"        pm.expect(firstPrescription).to.have.property('doctorName').that.is.a('string');",
+							"        pm.expect(firstPrescription).to.have.property('notes').that.is.a('string');",
+							"        pm.expect(firstPrescription).to.have.property('medicines').that.is.an('array');",
+							"        // Added checks for medicine fields for robustness",
+							"        pm.expect(firstPrescription.medicines[0]).to.have.property('medicineName').that.is.a('string');",
+							"    });",
+							"",
+							"    pm.test('Prescription belongs to the correct Doctor', function () {",
+							"        const expectedDoctorId = pm.collectionVariables.get('doctorId');",
+							"        // Removed the check for patientId",
+							"        pm.expect(firstPrescription.doctorId).to.eql(parseInt(expectedDoctorId));",
+							"    });",
+							"",
+							"} else {",
+							"    // Test case for when the patient has no history",
+							"    pm.test('Array is empty (Patient has no history)', function () {",
+							"        pm.expect(responseJson.length).to.eql(0);",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				},
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJib2JAaG9zcGl0YWwuY29tIiwiaWF0IjoxNzY0MDYxMzkzLCJleHAiOjE3NjQxNDc3OTN9.o56G9wFSNcE4z6FimnXU_PpPa4QHJs59luW05RmYF5A",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/doctor/{{doctorId}}/patients/{{patientId}}/history",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"doctor",
+						"{{doctorId}}",
+						"patients",
+						"{{patientId}}",
+						"history"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Get Medicine by Id",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"",
+							"// --- Structural Checks ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('Response structure is valid', function () {",
+							"    pm.expect(jsonData).to.be.an('object');",
+							"    pm.expect(jsonData.success).to.be.true;",
+							"    pm.expect(jsonData.medicine).to.be.an('object');",
+							"});",
+							"",
+							"// --- Data & Content Checks ---",
+							"",
+							"if (jsonData.medicine) {",
+							"    const medicine = jsonData.medicine;",
+							"    const expectedMedicineId = parseInt(pm.collectionVariables.get('medicineId'));",
+							"    ",
+							"    pm.test('Medicine object has required properties', function () {",
+							"        // Checks data integrity and types",
+							"        pm.expect(medicine.name).to.be.a('string');",
+							"        pm.expect(medicine.price).to.be.a('number');",
+							"        pm.expect(medicine.stock).to.be.a('number');",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_pharmacy}}"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/pharmacy/{{pharmacyId}}/medicines/{{medicine_1}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"pharmacy",
+						"{{pharmacyId}}",
+						"medicines",
+						"{{medicine_1}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Pharmacy - Stock Update",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const jsonData = pm.response.json();",
+							"const expectedNewStock = 75; ",
+							"// Assuming the medicine ID was set in a previous request (e.g., medicine_1)",
+							"const expectedMedicineId = parseInt(pm.collectionVariables.get('medicine_1')); ",
+							"",
+							"// --- 1. Structural and Status Checks ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    // Standard successful status for an update/patch",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test('Response indicates successful update', function () {",
+							"    // Verifies the success flag and the confirmation message",
+							"    pm.expect(jsonData.success).to.be.true;",
+							"    pm.expect(jsonData.message).to.eql('Medicine stock updated successfully');",
+							"});",
+							"",
+							"pm.test('Response contains medicine object', function () {",
+							"    // Ensures the nested medicine object is present",
+							"    pm.expect(jsonData.medicine).to.be.an('object');",
+							"});",
+							"",
+							"// --- 2. Functional and Content Checks ---",
+							"",
+							"if (jsonData.medicine) {",
+							"    const medicine = jsonData.medicine;",
+							"",
+							"    pm.test('Stock value is correctly updated to 75', function () {",
+							"        // CRUCIAL: Verifies the functional outcome of the PATCH request",
+							"        pm.expect(medicine.stock).to.eql(expectedNewStock);",
+							"    });",
+							"",
+							"    pm.test('Medicine ID remains unchanged', function () {",
+							"        // Ensures the correct medicine was updated",
+							"        pm.expect(medicine.medicineId).to.eql(expectedMedicineId);",
+							"    });",
+							"    ",
+							"    pm.test('Other details are accurate', function () {",
+							"        // Verifies fields that were not patched remain correct",
+							"        pm.expect(medicine.name).to.eql('Paracetamol');",
+							"        pm.expect(medicine.price).to.eql(5.0);",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwaGFybWFjeUBob3NwaXRhbC5jb20iLCJpYXQiOjE3NjQwNzYxNDIsImV4cCI6MTc2NDE2MjU0Mn0.OF6z_zD2HwybJHViv3FhSooKHLDg7ByMQMpd_3YXoWU",
+							"type": "string"
+						}
+					]
+				},
+				"method": "PATCH",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"stock\": 75\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{baseUrl}}/pharmacy/{{pharmacyId}}/medicines/{{medicine_1}}/stock",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"pharmacy",
+						"{{pharmacyId}}",
+						"medicines",
+						"{{medicine_1}}",
+						"stock"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Prescription - Get for Doctor",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const responseJson = pm.response.json();",
+							"const expectedDoctorId = parseInt(pm.collectionVariables.get('doctorId')); // Assuming doctorId is set",
+							"",
+							"// --- 1. Basic Structural Checks ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    // Ensures the API call was successful",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"",
+							"// --- 2. Iteration and Data Integrity Checks (Checking all items) ---",
+							"",
+							"pm.test('All prescriptions belong to Dr. Bob and are structurally complete', function () {",
+							"    // Loop through every item in the array to ensure consistency",
+							"    responseJson.forEach(prescription => {",
+							"        ",
+							"        pm.expect(prescription).to.be.an('object');",
+							"        ",
+							"        // Check IDs and Doctor information",
+							"        pm.expect(prescription).to.have.property('prescriptionId').that.is.a('number');",
+							"        pm.expect(prescription.doctorId).to.eql(expectedDoctorId);",
+							"        pm.expect(prescription.doctorName).to.eql('Dr. Bob');",
+							"        ",
+							"        // Check core fields",
+							"        pm.expect(prescription.notes).to.eql('Take as prescribed');",
+							"        pm.expect(prescription.createdAt).to.be.a('string').and.to.match(/\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}/); // Rough check for ISO 8601 format",
+							"        ",
+							"        // Check nested medicine array",
+							"        pm.expect(prescription.medicines).to.be.an('array').and.to.have.lengthOf.at.least(1);",
+							"",
+							"        const medicine = prescription.medicines[0];",
+							"        pm.expect(medicine).to.have.property('medicineId').that.is.a('number');",
+							"        pm.expect(medicine.dosage).to.be.a('string');",
+							"    });",
+							"});"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"disableBodyPruning": true
+			},
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Authorization",
+						"value": "Bearer {{jwt_doctor}}"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"doctorId\": {{doctorId}},\n  \"patientId\": {{patientId}},\n  \"notes\": \"Take as prescribed\",\n  \"medicines\": [ { \"medicineId\": {{medicine_1}} , \"dosage\": \"1 tablet twice daily\" } ]\n}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/prescription/doctor/{{doctorId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"prescription",
+						"doctor",
+						"{{doctorId}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Patient - My orders",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const responseJson = pm.response.json();",
+							"",
+							"// --- 1. Status Code Check ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    // Ensures the API call itself was successful",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// --- 2. Content Checks ---",
+							"",
+							"pm.test('Response is a non-empty array', function () {",
+							"    // Ensures the root element is an array and contains at least one item",
+							"    pm.expect(responseJson).to.be.an('array').and.to.have.lengthOf.at.least(1);",
+							"});",
+							"",
+							"// Check the first order object for the required nested fields",
+							"if (responseJson.length > 0) {",
+							"    const firstOrder = responseJson[0];",
+							"    ",
+							"    pm.test('Order contains a list of medicine names', function () {",
+							"        // Checks that the nested 'medicineNames' array exists and is not empty",
+							"        pm.expect(firstOrder.medicineNames).to.be.an('array').and.to.have.lengthOf.at.least(1);",
+							"        pm.expect(firstOrder.medicineNames[0]).to.be.a('string');",
+							"    });",
+							"    ",
+							"    pm.test('Order contains a valid creation time string', function () {",
+							"        // Checks that the 'createdAt' timestamp field exists and is a string",
+							"        pm.expect(firstOrder.createdAt).to.be.a('string');",
+							"        // Optional: Check if the string roughly matches an ISO date format",
+							"        pm.expect(firstOrder.createdAt).to.include('T');",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJjaGFybGllQGhvc3BpdGFsLmNvbSIsImlhdCI6MTc2NDA3NjQwNywiZXhwIjoxNzY0MTYyODA3fQ.pao_y9IDLS5H03wQaQvk8RUztJt9Lm_voLA_RdYibK8",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/orders/my-orders?patientId={{patientId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"orders",
+						"my-orders"
+					],
+					"query": [
+						{
+							"key": "patientId",
+							"value": "{{patientId}}"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Pharmacy - Orders",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"// Parse the JSON response",
+							"const responseJson = pm.response.json();",
+							"const expectedPharmacyId = parseInt(pm.collectionVariables.get('pharmacyId')); ",
+							"",
+							"// --- 1. Basic Structural Checks ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    // Ensures the API call was successful",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// --- 2. Iteration and Data Integrity Checks (Checking all items) ---",
+							"",
+							"pm.test('All orders are PROCESSING and belong to the correct Pharmacy', function () {",
+							"    // Loop through every item in the array to ensure consistency and status integrity",
+							"    responseJson.forEach(order => {",
+							"        ",
+							"        pm.expect(order).to.be.an('object');",
+							"        ",
+							"        // Check IDs and Pharmacy information",
+							"        pm.expect(order).to.have.property('orderId').that.is.a('number');",
+							"        pm.expect(order.pharmacyId).to.eql(expectedPharmacyId);",
+							"        pm.expect(order.pharmacyName).to.eql('Central Pharmacy');",
+							"        ",
+							"        // Check functional status",
+							"        pm.expect(order.status).to.eql('PROCESSING');",
+							"        ",
+							"        ",
+							"        // Check nested medicine array structure",
+							"        pm.expect(order.medicineNames).to.be.an('array').and.to.have.lengthOf(2);",
+							"        pm.expect(order.medicineNames).to.include.members([\"Paracetamol\", \"Ibuprofen\"]);",
+							"    });",
+							"});",
+							""
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwaGFybWFjeUBob3NwaXRhbC5jb20iLCJpYXQiOjE3NjQwNzcwMjEsImV4cCI6MTc2NDE2MzQyMX0.W3i4PTxuTGd35q09Mlmy7N5nq4bG47DwChj-5SYJP1U",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/orders/pharmacy-orders?pharmacyId={{pharmacyId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"orders",
+						"pharmacy-orders"
+					],
+					"query": [
+						{
+							"key": "pharmacyId",
+							"value": "{{pharmacyId}}"
+						}
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "Admin - All Orders",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"const responseJson = pm.response.json();",
+							"",
+							"// --- 1. Status Code Check ---",
+							"",
+							"pm.test('Status code is 200 OK', function () {",
+							"    // Ensures the API call itself was successful",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"// --- 2. Content Checks ---",
+							"",
+							"pm.test('Response is a non-empty array', function () {",
+							"    // Ensures the root element is an array and contains at least one item",
+							"    pm.expect(responseJson).to.be.an('array').and.to.have.lengthOf.at.least(1);",
+							"});",
+							"",
+							"// Check the first order object for the required nested fields",
+							"if (responseJson.length > 0) {",
+							"    const firstOrder = responseJson[0];",
+							"    ",
+							"    pm.test('Order contains a list of medicine names', function () {",
+							"        // Checks that the nested 'medicineNames' array exists and is not empty",
+							"        pm.expect(firstOrder.medicineNames).to.be.an('array').and.to.have.lengthOf.at.least(1);",
+							"        pm.expect(firstOrder.medicineNames[0]).to.be.a('string');",
+							"    });",
+							"    ",
+							"    pm.test('Order contains a valid creation time string', function () {",
+							"        // Checks that the 'createdAt' timestamp field exists and is a string",
+							"        pm.expect(firstOrder.createdAt).to.be.a('string');",
+							"        // Optional: Check if the string roughly matches an ISO date format",
+							"        pm.expect(firstOrder.createdAt).to.include('T');",
+							"    });",
+							"}"
+						],
+						"type": "text/javascript",
+						"packages": {},
+						"requests": {}
+					}
+				}
+			],
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": [
+						{
+							"key": "token",
+							"value": "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbkBob3NwaXRhbC5jb20iLCJpYXQiOjE3NjQwNzcxMTMsImV4cCI6MTc2NDE2MzUxM30.yVV2n6T8lEN5WOCFv7Z1i6ucCi9jXfHfhJnz8at3--I",
+							"type": "string"
+						}
+					]
+				},
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{baseUrl}}/orders/all",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"orders",
+						"all"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"auth": {
+		"type": "bearer"
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:8080"
+		},
+		{
+			"key": "jwt_admin",
+			"value": ""
+		},
+		{
+			"key": "jwt_doctor",
+			"value": ""
+		},
+		{
+			"key": "jwt_patient",
+			"value": ""
+		},
+		{
+			"key": "jwt_pharmacy",
+			"value": ""
+		},
+		{
+			"key": "adminId",
+			"value": ""
+		},
+		{
+			"key": "doctorId",
+			"value": ""
+		},
+		{
+			"key": "patientId",
+			"value": ""
+		},
+		{
+			"key": "pharmacyId",
+			"value": ""
+		},
+		{
+			"key": "medicine_1",
+			"value": ""
+		},
+		{
+			"key": "medicine_2",
+			"value": ""
+		},
+		{
+			"key": "orderId",
+			"value": ""
+		},
+		{
+			"key": "appointmentId",
+			"value": ""
+		},
+		{
+			"key": "lastMessageId",
+			"value": ""
+		},
+		{
+			"key": "prescriptionId",
+			"value": ""
+		}
+	]
+}
