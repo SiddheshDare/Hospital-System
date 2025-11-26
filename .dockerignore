@@ -1,0 +1,17 @@
+# Ignore Maven build output
+target/
+
+.git
+.gitignore
+
+# Ignore logs
+*.log
+
+# Ignore IDE/project config files
+*.iml
+.idea/
+.vscode/
+
+Dockerfile
+docker-compose.yml
+
